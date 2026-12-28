@@ -1,0 +1,66 @@
+{
+  "name": "@open-party-lab/game-cube-protocol",
+  "version": "0.1.0",
+  "description": "3D co-op puzzle game for 2–4 players with Blender-authored Marshmallow 3D assets, laser shields, moving bridges, and 50 synchronized goal chambers.",
+  "private": false,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./manifest": {
+      "types": "./dist/manifest.d.ts",
+      "import": "./dist/manifest.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "import": "./dist/protocol.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    },
+    "./host": {
+      "types": "./dist/host/index.d.ts",
+      "import": "./dist/host/index.js"
+    },
+    "./controller": {
+      "types": "./dist/controller/index.d.ts",
+      "import": "./dist/controller/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "public",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test tests/simulation.test.mjs",
+    "dev": "npm run typecheck"
+  },
+  "peerDependencies": {
+    "@open-party-lab/game-core": "0.1.0",
+    "@open-party-lab/protocol": "0.1.0",
+    "three": "^0.184.0"
+  },
+  "peerDependenciesMeta": {
+    "@open-party-lab/game-core": {
+      "optional": true
+    },
+    "@open-party-lab/protocol": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/three": "^0.184.1",
+    "three": "^0.184.0",
+    "typescript": "^5.7.3"
+  }
+}
