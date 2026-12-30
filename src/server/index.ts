@@ -368,6 +368,18 @@ export const serverGame: ServerGame<
       return state;
     }
 
+    if (state.stage === "respawning") {
+      if (state.respawnEndsAt === null || context.now < state.respawnEndsAt) {
+        return state;
+      }
+    } else if (state.stage === "level_clear") {
+      if (state.levelClearEndsAt === null || context.now < state.levelClearEndsAt) {
+        return state;
+      }
+    } else if (state.stage !== "playing") {
+      return state;
+    }
+
     const effectivePlayers = context.players;
     const effectiveDeltaMs = deltaMs;
     const copy = cubeProtocolCopy[context.language];
@@ -402,34 +414,26 @@ export const serverGame: ServerGame<
     };
 
     if (next.stage === "respawning") {
-      if (next.respawnEndsAt !== null && context.now >= next.respawnEndsAt) {
-        applyLevelToState(next, next.levelIndex, effectivePlayers, context.language, true);
-      }
+      applyLevelToState(next, state.levelIndex, effectivePlayers, context.language, true);
       return next;
     }
 
     if (next.stage === "level_clear") {
-      if (next.levelClearEndsAt !== null && context.now >= next.levelClearEndsAt) {
-        const nextIndex = next.levelIndex + 1;
-        if (nextIndex >= next.totalLevels) {
-          next.stage = "campaign_complete";
-          next.aiQuip = { id: next.aiQuip.id + 1, text: copy.aiComplete, tone: "clear" };
-          return transitionRoundState(next, "locked", context.now, {
-            durationMs: phaseTimings.lockedMs,
-            message: copy.campaignComplete
-          });
-        }
-        applyLevelToState(next, nextIndex, effectivePlayers, context.language, false);
-        next.aiQuip = {
-          id: next.aiQuip.id + 1,
-          text: pickQuip(copy.aiStart, nextIndex + context.roundNumber),
-          tone: "neutral"
-        };
+      const nextIndex = next.levelIndex + 1;
+      if (nextIndex >= next.totalLevels) {
+        next.stage = "campaign_complete";
+        next.aiQuip = { id: next.aiQuip.id + 1, text: copy.aiComplete, tone: "clear" };
+        return transitionRoundState(next, "locked", context.now, {
+          durationMs: phaseTimings.lockedMs,
+          message: copy.campaignComplete
+        });
       }
-      return next;
-    }
-
-    if (next.stage !== "playing") {
+      applyLevelToState(next, nextIndex, effectivePlayers, context.language, false);
+      next.aiQuip = {
+        id: next.aiQuip.id + 1,
+        text: pickQuip(copy.aiStart, nextIndex + context.roundNumber),
+        tone: "neutral"
+      };
       return next;
     }
 

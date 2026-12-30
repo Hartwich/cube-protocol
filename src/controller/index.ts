@@ -161,7 +161,7 @@ function buildCubeProtocolControllerModel(
     stats: [
       {
         label: copy.chamberLabel,
-        value: `${(gState.levelIndex ?? 0) + 1}/${gState.totalLevels ?? 16}`,
+        value: `${(gState.levelIndex ?? 0) + 1}/${gState.totalLevels ?? 50}`,
         highlighted: Boolean(own?.onGoal)
       },
       {

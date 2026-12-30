@@ -497,6 +497,7 @@ export function tintMaterial(
   if (options?.colorFactor !== undefined && options.colorFactor !== 1) {
     color.multiplyScalar(options.colorFactor);
   }
+  const toDispose = new Set<THREE.Material>();
   root.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh || !mesh.material) return;
@@ -516,10 +517,16 @@ export function tintMaterial(
       return m;
     });
     if (changed) {
+      if (mesh.userData?.ownedMaterial) {
+        for (let i = 0; i < mats.length; i++) {
+          if (nextMats[i] !== mats[i]) toDispose.add(mats[i]);
+        }
+      }
       mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
       mesh.userData.ownedMaterial = true;
     }
   });
+  for (const m of toDispose) m.dispose();
 }
 
 export function cloneTintedMaterial(
@@ -530,6 +537,7 @@ export function cloneTintedMaterial(
 ): (THREE.MeshStandardMaterial & THREE.MeshLambertMaterial) | null {
   let result: (THREE.MeshStandardMaterial & THREE.MeshLambertMaterial) | null = null;
   const color = hexColor ? new THREE.Color(hexColor) : null;
+  const toDispose = new Set<THREE.Material>();
   root.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh || !mesh.material) return;
@@ -553,10 +561,16 @@ export function cloneTintedMaterial(
       return m;
     });
     if (changed) {
+      if (mesh.userData?.ownedMaterial) {
+        for (let i = 0; i < mats.length; i++) {
+          if (nextMats[i] !== mats[i]) toDispose.add(mats[i]);
+        }
+      }
       mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
       mesh.userData.ownedMaterial = true;
     }
   });
+  for (const m of toDispose) m.dispose();
   return result;
 }
 
@@ -646,10 +660,14 @@ export class CubeAssetLibrary {
             return;
           }
           const opt = optimizeTemplate(key, gltf.scene);
+          const prev = this.marshmallowTemplates.get(key);
+          if (prev) disposeObjectTree(prev);
           this.marshmallowTemplates.set(key, opt);
         } catch {
           if (this.disposed) return;
           const fb = optimizeTemplate(key, buildMarshmallowTemplate(key));
+          const prev = this.marshmallowTemplates.get(key);
+          if (prev) disposeObjectTree(prev);
           this.marshmallowTemplates.set(key, fb);
         }
       })

@@ -425,6 +425,7 @@ export class CubeProtocolRenderer {
       renderer.render(scene, camera);
       this.rafId = requestAnimationFrame(loop);
     };
+    this.applyThemeLighting(this.graphicsTheme);
     this.rafId = requestAnimationFrame(loop);
   }
 
@@ -808,13 +809,19 @@ export class CubeProtocolRenderer {
     const occupiedTiles = new Set<string>();
     const tileMatrices: THREE.Matrix4[] = [];
     const wallMatrices: THREE.Matrix4[] = [];
-    const strutMat = this.performanceMode
-      ? new THREE.MeshLambertMaterial({ color: isMarshmallow ? "#9a5b32" : "#334155" })
-      : new THREE.MeshStandardMaterial({
-          color: isMarshmallow ? "#9a5b32" : "#334155",
-          metalness: isMarshmallow ? 0.04 : 0.72,
-          roughness: isMarshmallow ? 0.68 : 0.36
-        });
+    let strutMat: THREE.Material | null = null;
+    const getStrutMat = (): THREE.Material => {
+      if (!strutMat) {
+        strutMat = this.performanceMode
+          ? new THREE.MeshLambertMaterial({ color: isMarshmallow ? "#9a5b32" : "#334155" })
+          : new THREE.MeshStandardMaterial({
+              color: isMarshmallow ? "#9a5b32" : "#334155",
+              metalness: isMarshmallow ? 0.04 : 0.72,
+              roughness: isMarshmallow ? 0.68 : 0.36
+            });
+      }
+      return strutMat;
+    };
     const tierAccentColors = isMarshmallow
       ? ["#f9a8d4", "#f9a8d4", "#c084fc", "#facc15"]
       : ["#38bdf8", "#38bdf8", "#a855f7", "#facc15"];
@@ -848,7 +855,7 @@ export class CubeProtocolRenderer {
       }
       if (elev >= 1) {
         const colH = elev * ELEVATION_HEIGHT + 0.12;
-        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.22, colH, 0.22), strutMat);
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.22, colH, 0.22), getStrutMat());
         strut.position.set(t.x, ty - colH * 0.5 - 0.12, t.z);
         this.levelGroup.add(strut);
 
@@ -899,7 +906,7 @@ export class CubeProtocolRenderer {
         const dx = m.toX - m.fromX;
         const dz = m.toZ - m.fromZ;
         const len = Math.hypot(dx, dz) + 0.4;
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.08, 0.14), strutMat);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.08, 0.14), getStrutMat());
         rail.position.set((m.fromX + m.toX) * 0.5, baseY - 0.34, (m.fromZ + m.toZ) * 0.5);
         rail.rotation.y = Math.atan2(-dz, dx);
         this.levelGroup.add(rail);
@@ -1195,7 +1202,7 @@ export class CubeProtocolRenderer {
         const rdx = l.patrolToX - fx;
         const rdz = l.patrolToZ - fz;
         const rlen = Math.hypot(rdx, rdz) + 0.4;
-        const pRail = new THREE.Mesh(new THREE.BoxGeometry(rlen, 0.07, 0.22), strutMat);
+        const pRail = new THREE.Mesh(new THREE.BoxGeometry(rlen, 0.07, 0.22), getStrutMat());
         pRail.position.set((fx + l.patrolToX) * 0.5, ly + 0.035, (fz + l.patrolToZ) * 0.5);
         pRail.rotation.y = Math.atan2(-rdz, rdx);
         this.levelGroup.add(pRail);
@@ -1678,14 +1685,13 @@ export class CubeProtocolRenderer {
     }
 
     // Subtle shimmer & charge-up pulse on teleporters & color-phase grids
+    const robotsList = state ? Object.values(state.robots) : [];
     for (const tp of this.teleporterVisuals) {
       let maxCharge = 0;
-      if (state) {
-        for (const r of Object.values(state.robots)) {
-          if (r.teleportChargePadId === tp.id) {
-            const f = THREE.MathUtils.clamp((r.teleportChargeMs ?? 0) / 420, 0, 1);
-            if (f > maxCharge) maxCharge = f;
-          }
+      for (const r of robotsList) {
+        if (r.teleportChargePadId === tp.id) {
+          const f = THREE.MathUtils.clamp((r.teleportChargeMs ?? 0) / 420, 0, 1);
+          if (f > maxCharge) maxCharge = f;
         }
       }
       const spinBoost = 1 + maxCharge * 5.5;
